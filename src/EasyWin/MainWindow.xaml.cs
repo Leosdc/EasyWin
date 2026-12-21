@@ -17,6 +17,7 @@ public partial class MainWindow : Window
     private readonly BloatwareInspector _bloatwareInspector = new();
     private readonly AutoGameWatcher _autoGameWatcher = new();
     private readonly ReversibleController _controller = new();
+    private readonly HashSet<string> _expandedProcessGroups = new(StringComparer.OrdinalIgnoreCase);
     private readonly bool _isAdmin = ElevationHelper.IsAdministrator();
     private readonly DispatcherTimer _timer;
     private SystemSnapshot? _latestSnapshot;
@@ -59,7 +60,7 @@ public partial class MainWindow : Window
 
     private void RefreshSystemView()
     {
-        _latestSnapshot = _inspector.Capture(_controller.SuspendedPids, _controller.ReclaimedRamMb);
+        _latestSnapshot = _inspector.Capture(_controller.SuspendedPids, _controller.ReclaimedRamMb, _expandedProcessGroups);
         var snap = _latestSnapshot;
 
         TxtRamPercent.Text = $"{snap.RamPercent:F0}%";
@@ -236,6 +237,29 @@ public partial class MainWindow : Window
         var result = item.IsSuspended
             ? _controller.ResumeGroup(item)
             : _controller.SuspendGroup(item);
+
+        SetStatus(result.Message);
+        RefreshSystemView();
+    }
+
+    private void OnToggleExpandProcessClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: ProcessItem item }) return;
+
+        if (!_expandedProcessGroups.Add(item.RawName))
+        {
+            _expandedProcessGroups.Remove(item.RawName);
+        }
+        RefreshSystemView();
+    }
+
+    private void OnToggleBreakdownSuspendClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: ProcessBreakdownItem sub }) return;
+
+        var result = sub.IsSuspended
+            ? _controller.ResumeBreakdown(sub)
+            : _controller.SuspendBreakdown(sub);
 
         SetStatus(result.Message);
         RefreshSystemView();
