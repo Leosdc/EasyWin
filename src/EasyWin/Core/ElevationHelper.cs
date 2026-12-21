@@ -26,19 +26,20 @@ public static class ElevationHelper
             string? exePath = Environment.ProcessPath;
             if (string.IsNullOrWhiteSpace(exePath)) return false;
 
-            // Se executado via "dotnet EasyWin.dll", eleva o executável EasyWin.exe ao lado da DLL se existir
+            // Se executado via "dotnet EasyWin.dll", eleva o executável EasyWin.exe no diretório base se existir
             string args = string.Empty;
             if (exePath.EndsWith("dotnet.exe", StringComparison.OrdinalIgnoreCase))
             {
-                string dllPath = typeof(ElevationHelper).Assembly.Location;
-                string siblingExe = System.IO.Path.ChangeExtension(dllPath, ".exe");
+                string baseDir = AppContext.BaseDirectory;
+                string siblingExe = System.IO.Path.Combine(baseDir, "EasyWin.exe");
+                string siblingDll = System.IO.Path.Combine(baseDir, "EasyWin.dll");
                 if (System.IO.File.Exists(siblingExe))
                 {
                     exePath = siblingExe;
                 }
-                else
+                else if (System.IO.File.Exists(siblingDll))
                 {
-                    args = $"\"{dllPath}\"";
+                    args = $"\"{siblingDll}\"";
                 }
             }
 
