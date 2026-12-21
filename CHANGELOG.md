@@ -2,7 +2,7 @@
 
 Todas as mudanças notáveis deste projeto são documentadas neste arquivo seguindo [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.2.1] - 2026-12-21
 
 ### Security
 - Parametrização estrita via `ProcessStartInfo.ArgumentList` e validação allowlist em `ServicesInspector` (`sc.exe`) e `BloatwareInspector` (`powershell.exe` via variável de ambiente), eliminando qualquer risco de injeção de argumentos.
