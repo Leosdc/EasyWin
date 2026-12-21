@@ -167,17 +167,22 @@ public sealed class ServicesInspector
             return (false, "Alterar Serviços do Windows exige Administrador. Clique em 'Reiniciar como Admin' no topo.");
         }
 
+        if (!CuratedServices.Any(s => s.ServiceName.Equals(item.ServiceName, StringComparison.OrdinalIgnoreCase) && s.Safety != SafetyLevel.SystemCritical))
+        {
+            return (false, $"Bloqueado por segurança: serviço '{item.ServiceName}' fora da lista permitida.");
+        }
+
         try
         {
             if (item.IsDisabled)
             {
-                RunSc($"config \"{item.ServiceName}\" start= demand");
+                RunSc("config", item.ServiceName, "start=", "demand");
                 return (true, $"Serviço '{item.FriendlyName}' reativado (início Manual).");
             }
             else
             {
-                RunSc($"stop \"{item.ServiceName}\"");
-                RunSc($"config \"{item.ServiceName}\" start= disabled");
+                RunSc("stop", item.ServiceName);
+                RunSc("config", item.ServiceName, "start=", "disabled");
                 return (true, $"Serviço '{item.FriendlyName}' parado e desativado com reversão disponível.");
             }
         }
@@ -227,17 +232,22 @@ public sealed class ServicesInspector
         }
     }
 
-    private static void RunSc(string args)
+    private static void RunSc(params string[] args)
     {
-        using var proc = Process.Start(new ProcessStartInfo
+        var psi = new ProcessStartInfo
         {
             FileName = "sc.exe",
-            Arguments = args,
             CreateNoWindow = true,
             UseShellExecute = false,
             RedirectStandardOutput = true,
             RedirectStandardError = true
-        });
+        };
+        foreach (string arg in args)
+        {
+            psi.ArgumentList.Add(arg);
+        }
+
+        using var proc = Process.Start(psi);
         proc?.WaitForExit(5000);
     }
 }

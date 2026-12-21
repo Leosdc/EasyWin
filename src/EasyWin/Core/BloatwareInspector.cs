@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using EasyWin.Models;
 
 namespace EasyWin.Core;
@@ -123,6 +124,8 @@ public sealed class BloatwareInspector
         });
     }
 
+    private static readonly Regex SafePackagePattern = new(@"^[A-Za-z0-9._-]+$", RegexOptions.Compiled);
+
     public async Task<(bool Success, string Message)> UninstallAsync(AppxAppItem app)
     {
         if (!app.CanUninstall)
@@ -130,21 +133,31 @@ public sealed class BloatwareInspector
             return (false, $"'{app.FriendlyName}' é protegido contra remoção para não quebrar o Windows.");
         }
 
+        if (!SafePackagePattern.IsMatch(app.PackageFullName))
+        {
+            return (false, "Identificador de pacote inválido bloqueado pela validação de segurança.");
+        }
+
         return await Task.Run(() =>
         {
             try
             {
-                string safeFullName = app.PackageFullName.Replace("'", "''");
-                using var proc = Process.Start(new ProcessStartInfo
+                var psi = new ProcessStartInfo
                 {
                     FileName = "powershell.exe",
-                    Arguments = $"-NoProfile -ExecutionPolicy Bypass -Command \"Remove-AppxPackage -Package '{safeFullName}' -ErrorAction Stop\"",
                     CreateNoWindow = true,
                     UseShellExecute = false,
                     RedirectStandardOutput = true,
                     RedirectStandardError = true
-                });
+                };
+                psi.ArgumentList.Add("-NoProfile");
+                psi.ArgumentList.Add("-ExecutionPolicy");
+                psi.ArgumentList.Add("Bypass");
+                psi.ArgumentList.Add("-Command");
+                psi.ArgumentList.Add("Remove-AppxPackage -Package $env:EASYWIN_APPX_PKG -ErrorAction Stop");
+                psi.Environment["EASYWIN_APPX_PKG"] = app.PackageFullName;
 
+                using var proc = Process.Start(psi);
                 if (proc is null) return (false, "Não foi possível iniciar o PowerShell.");
                 string err = proc.StandardError.ReadToEnd();
                 proc.WaitForExit(20000);
