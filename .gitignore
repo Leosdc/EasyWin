@@ -1,0 +1,11 @@
+bin/
+obj/
+dist/
+.vs/
+*.user
+.session.json
+.env
+.env.*
+*.log
+specs/
+docs/REGISTRY.json

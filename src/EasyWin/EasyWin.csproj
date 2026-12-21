@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>EasyWin</AssemblyName>
+    <RootNamespace>EasyWin</RootNamespace>
+    <Version>0.2.0</Version>
+    <Authors>Leosdc</Authors>
+    <Description>Raio-X visual, tradutor humano e controle reversível de performance para Windows 11.</Description>
+    <ApplicationIcon>Assets\EasyWin.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\EasyWin.ico" />
+  </ItemGroup>
+
+</Project>
