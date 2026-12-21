@@ -72,6 +72,63 @@ public sealed class ReversibleController
         return (resumed > 0, $"'{item.FriendlyName}' retomado ({resumed} processo(s) restaurado(s)).");
     }
 
+    public (bool Success, string Message) SuspendBreakdown(ProcessBreakdownItem sub)
+    {
+        if (sub.Safety == SafetyLevel.SystemCritical)
+        {
+            return (false, $"Bloqueado por segurança: '{sub.OwnerFriendlyName}' é crítico para o Windows.");
+        }
+
+        var suspendedNow = new List<int>();
+        foreach (int pid in sub.Pids)
+        {
+            if (pid == Environment.ProcessId) continue;
+            if (NativeInterop.SuspendProcess(pid))
+            {
+                _suspendedPids.Add(pid);
+                suspendedNow.Add(pid);
+                _ = NativeInterop.TrimProcessMemory(pid);
+            }
+        }
+
+        if (suspendedNow.Count == 0)
+        {
+            return (false, $"Sem permissão para congelar '{sub.OwnerFriendlyName}' (tente como Administrador).");
+        }
+
+        _suspendedGroups[sub.Key] = suspendedNow.ToArray();
+        _reclaimedRamMb += sub.MemoryMb * 0.65;
+
+        string id = Guid.NewGuid().ToString("N")[..8];
+        AddHistory(
+            new ActionHistoryEntry(
+                id,
+                DateTime.Now,
+                "Congelar Subgrupo",
+                $"{sub.ChildRawName} ({sub.OwnerFriendlyName})",
+                $"{suspendedNow.Count} processo(s) congelado(s) ({sub.MemoryDisplay}).",
+                CanUndo: true),
+            () => ResumePids(sub.Key, suspendedNow.ToArray(), sub.OwnerFriendlyName, sub.MemoryMb)
+        );
+
+        return (true, $"Subgrupo '{sub.OwnerFriendlyName}' congelado ({suspendedNow.Count} processo(s)).");
+    }
+
+    public (bool Success, string Message) ResumeBreakdown(ProcessBreakdownItem sub)
+    {
+        int[] pids = _suspendedGroups.TryGetValue(sub.Key, out var stored)
+            ? stored
+            : sub.Pids.Where(_suspendedPids.Contains).ToArray();
+
+        if (pids.Length == 0)
+        {
+            return (false, $"'{sub.OwnerFriendlyName}' não possui processos congelados.");
+        }
+
+        int resumed = ResumePids(sub.Key, pids, sub.OwnerFriendlyName, sub.MemoryMb);
+        return (resumed > 0, $"Subgrupo '{sub.OwnerFriendlyName}' retomado ({resumed} processo(s)).");
+    }
+
     public (int Count, string Message) ToggleFocusMode(IReadOnlyList<ProcessItem> currentProcesses)
     {
         if (FocusModeActive)

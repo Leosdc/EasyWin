@@ -2,6 +2,14 @@
 
 Todas as mudanças notáveis deste projeto são documentadas neste arquivo seguindo [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Semantic Versioning](https://semver.org/).
 
+## [Unreleased / Dev]
+
+### Added
+- **Raio-X Expansível (Drill-Down de Processos):** botão **Destrinchar ▾** em grupos com múltiplos processos (como `msedgewebview2.exe`, `svchost.exe`, `chrome.exe`) mostrando a árvore de processo pai (qual aplicativo abriu cada subgrupo) com congelamento/retomada individual.
+
+### Changed
+- Medição de memória por processo atualizada para **RAM Privada real** (`PrivateMemorySize64`), eliminando contagem duplicada de DLLs compartilhadas.
+
 ## [0.2.1] - 2026-12-21
 
 ### Security
