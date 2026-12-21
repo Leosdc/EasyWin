@@ -15,6 +15,32 @@ public sealed record ProcessKnowledge(
     bool EligibleForFocusMode = false
 );
 
+public sealed class ProcessBreakdownItem
+{
+    public string OwnerRawName { get; init; } = string.Empty;
+    public string OwnerFriendlyName { get; init; } = string.Empty;
+    public string OwnerDescription { get; init; } = string.Empty;
+    public string ChildRawName { get; init; } = string.Empty;
+    public int InstanceCount { get; init; }
+    public double MemoryMb { get; init; }
+    public double CpuPercent { get; init; }
+    public int[] Pids { get; init; } = [];
+    public SafetyLevel Safety { get; init; } = SafetyLevel.Caution;
+    public bool IsSuspended { get; init; }
+
+    public string Key => $"{ChildRawName}::{OwnerRawName}";
+    public string TitleDisplay => InstanceCount > 1
+        ? $"{OwnerFriendlyName} (×{InstanceCount})"
+        : $"{OwnerFriendlyName} (PID {(Pids.Length > 0 ? Pids[0] : 0)})";
+    public string MetaDisplay => string.IsNullOrEmpty(OwnerRawName)
+        ? $"Instância direta • {OwnerDescription}"
+        : $"Aberto por {OwnerRawName}.exe • {OwnerDescription}";
+    public string MemoryDisplay => MemoryMb >= 1024 ? $"{MemoryMb / 1024.0:F2} GB" : $"{MemoryMb:F0} MB";
+    public string CpuDisplay => $"{CpuPercent:F1}% CPU";
+    public bool CanToggleSuspend => Safety != SafetyLevel.SystemCritical;
+    public string ActionButtonLabel => IsSuspended ? "Retomar" : "Congelar";
+}
+
 public sealed class ProcessItem
 {
     public int Pid { get; init; }
@@ -29,7 +55,12 @@ public sealed class ProcessItem
     public int[] Pids { get; init; } = [];
     public bool IsSuspended { get; init; }
     public bool EligibleForFocusMode { get; init; }
+    public IReadOnlyList<ProcessBreakdownItem> Breakdown { get; init; } = [];
+    public bool IsExpanded { get; init; }
 
+    public bool HasBreakdown => Breakdown.Count > 0;
+    public string ExpandChevron => IsExpanded ? "\uE70E" : "\uE70D";
+    public string ExpandTooltip => IsExpanded ? "Recolher detalhes" : "Destrinchar quem abriu estes processos";
     public string MemoryDisplay => MemoryMb >= 1024 ? $"{MemoryMb / 1024.0:F2} GB" : $"{MemoryMb:F0} MB";
     public string CpuDisplay => $"{CpuPercent:F1}% CPU";
     public string RawMeta => InstanceCount > 1 ? $"{RawName}.exe • {InstanceCount} processos • {Category}" : $"{RawName}.exe • {Category}";

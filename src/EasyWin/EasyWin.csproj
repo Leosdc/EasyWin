@@ -8,7 +8,7 @@
     <UseWPF>true</UseWPF>
     <AssemblyName>EasyWin</AssemblyName>
     <RootNamespace>EasyWin</RootNamespace>
-    <Version>0.2.1</Version>
+    <Version>0.3.0</Version>
     <Authors>Leosdc</Authors>
     <Description>Raio-X visual, tradutor humano e controle reversível de performance para Windows 11.</Description>
     <ApplicationIcon>Assets\EasyWin.ico</ApplicationIcon>

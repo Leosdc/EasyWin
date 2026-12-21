@@ -10,87 +10,157 @@
         WindowStartupLocation="CenterScreen">
 
     <Window.Resources>
-        <!-- Template de Cartão de Processo (estilo Windows 11 Configurações -> Aplicativos Instalados) -->
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+
+        <!-- Template de Cartão de Processo (estilo Windows 11 Settings Expander com Drill-Down) -->
         <DataTemplate x:Key="ProcessCardTemplate">
             <Border Style="{StaticResource SettingsRowCardStyle}">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="42" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="125" />
-                        <ColumnDefinition Width="104" />
-                    </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="42" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="120" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="104" />
+                        </Grid.ColumnDefinitions>
 
-                    <!-- Ícone da categoria em container suave -->
-                    <Border Grid.Column="0"
-                            Width="34"
-                            Height="34"
-                            CornerRadius="6"
-                            HorizontalAlignment="Left"
-                            VerticalAlignment="Center"
-                            Background="{DynamicResource SubtleFillColorSecondaryBrush}">
-                        <TextBlock FontFamily="Segoe Fluent Icons"
-                                   Text="{Binding CategoryGlyph}"
-                                   FontSize="16"
-                                   HorizontalAlignment="Center"
-                                   VerticalAlignment="Center" />
-                    </Border>
+                        <!-- Ícone da categoria em container suave -->
+                        <Border Grid.Column="0"
+                                Width="34"
+                                Height="34"
+                                CornerRadius="6"
+                                HorizontalAlignment="Left"
+                                VerticalAlignment="Center"
+                                Background="{DynamicResource SubtleFillColorSecondaryBrush}">
+                            <TextBlock FontFamily="Segoe Fluent Icons"
+                                       Text="{Binding CategoryGlyph}"
+                                       FontSize="16"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center" />
+                        </Border>
 
-                    <!-- Nome + explicação humana + metadados -->
-                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="6,0,16,0">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="{Binding FriendlyName}"
+                        <!-- Nome + explicação humana + metadados -->
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="6,0,16,0">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{Binding FriendlyName}"
+                                           FontSize="14"
+                                           FontWeight="SemiBold"
+                                           TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding RawMeta}"
+                                           FontSize="11.5"
+                                           Opacity="0.55"
+                                           VerticalAlignment="Center"
+                                           Margin="10,1,0,0" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding Description}"
+                                       FontSize="12.5"
+                                       Opacity="0.72"
+                                       TextTrimming="CharacterEllipsis"
+                                       Margin="0,2,0,0" />
+                        </StackPanel>
+
+                        <!-- Pílula de Segurança -->
+                        <Border Grid.Column="2"
+                                Background="{Binding SafetyBgHex}"
+                                CornerRadius="12"
+                                Padding="10,4"
+                                VerticalAlignment="Center"
+                                Margin="0,0,14,0">
+                            <TextBlock Text="{Binding SafetyBadge}"
+                                       Foreground="{Binding SafetyFgHex}"
+                                       FontSize="11.5"
+                                       FontWeight="SemiBold" />
+                        </Border>
+
+                        <!-- RAM Privada & CPU alinhados à direita -->
+                        <StackPanel Grid.Column="3" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,12,0">
+                            <TextBlock Text="{Binding MemoryDisplay}"
                                        FontSize="14"
                                        FontWeight="SemiBold"
-                                       TextTrimming="CharacterEllipsis" />
-                            <TextBlock Text="{Binding RawMeta}"
+                                       HorizontalAlignment="Right" />
+                            <TextBlock Text="{Binding CpuDisplay}"
                                        FontSize="11.5"
-                                       Opacity="0.55"
-                                       VerticalAlignment="Center"
-                                       Margin="10,1,0,0" />
+                                       Opacity="0.65"
+                                       HorizontalAlignment="Right" />
                         </StackPanel>
-                        <TextBlock Text="{Binding Description}"
-                                   FontSize="12.5"
-                                   Opacity="0.72"
-                                   TextTrimming="CharacterEllipsis"
-                                   Margin="0,2,0,0" />
-                    </StackPanel>
 
-                    <!-- Pílula de Segurança -->
-                    <Border Grid.Column="2"
-                            Background="{Binding SafetyBgHex}"
-                            CornerRadius="12"
-                            Padding="10,4"
-                            VerticalAlignment="Center"
-                            Margin="0,0,14,0">
-                        <TextBlock Text="{Binding SafetyBadge}"
-                                   Foreground="{Binding SafetyFgHex}"
-                                   FontSize="11.5"
-                                   FontWeight="SemiBold" />
+                        <!-- Botão Destrinchar (visível quando há múltiplos processos) -->
+                        <Button Grid.Column="4"
+                                Visibility="{Binding HasBreakdown, Converter={StaticResource BoolToVis}}"
+                                ToolTip="{Binding ExpandTooltip}"
+                                VerticalAlignment="Center"
+                                Padding="9,6"
+                                Margin="0,0,8,0"
+                                Click="OnToggleExpandProcessClick">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="Destrinchar" FontSize="12" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                <TextBlock FontFamily="Segoe Fluent Icons" Text="{Binding ExpandChevron}" FontSize="11" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+
+                        <!-- Botão de ação -->
+                        <Button Grid.Column="5"
+                                Content="{Binding ActionButtonLabel}"
+                                IsEnabled="{Binding CanToggleSuspend}"
+                                HorizontalAlignment="Stretch"
+                                VerticalAlignment="Center"
+                                Padding="12,6"
+                                Click="OnToggleProcessSuspendClick" />
+                    </Grid>
+
+                    <!-- Painel Expansível: Quem abriu esses processos (Settings Expander) -->
+                    <Border Visibility="{Binding IsExpanded, Converter={StaticResource BoolToVis}}"
+                            BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                            BorderThickness="0,1,0,0"
+                            Margin="42,12,0,0"
+                            Padding="0,10,0,0">
+                        <StackPanel>
+                            <TextBlock Text="Origem dos processos (árvore pai • RAM privada real):"
+                                       FontSize="11.5"
+                                       FontWeight="SemiBold"
+                                       Opacity="0.65"
+                                       Margin="0,0,0,8" />
+                            <ItemsControl ItemsSource="{Binding Breakdown}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{DynamicResource SubtleFillColorSecondaryBrush}"
+                                                CornerRadius="6"
+                                                Padding="12,8"
+                                                Margin="0,0,0,6">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="110" />
+                                                    <ColumnDefinition Width="96" />
+                                                </Grid.ColumnDefinitions>
+
+                                                <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
+                                                    <TextBlock Text="{Binding TitleDisplay}" FontSize="13" FontWeight="SemiBold" />
+                                                    <TextBlock Text="{Binding MetaDisplay}" FontSize="11.5" Opacity="0.7" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                                                </StackPanel>
+
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,12,0">
+                                                    <TextBlock Text="{Binding MemoryDisplay}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Right" />
+                                                    <TextBlock Text="{Binding CpuDisplay}" FontSize="11" Opacity="0.65" HorizontalAlignment="Right" />
+                                                </StackPanel>
+
+                                                <Button Grid.Column="2"
+                                                        Content="{Binding ActionButtonLabel}"
+                                                        IsEnabled="{Binding CanToggleSuspend}"
+                                                        Padding="10,4"
+                                                        FontSize="12"
+                                                        VerticalAlignment="Center"
+                                                        Click="OnToggleBreakdownSuspendClick" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
                     </Border>
-
-                    <!-- RAM & CPU alinhados à direita -->
-                    <StackPanel Grid.Column="3" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,16,0">
-                        <TextBlock Text="{Binding MemoryDisplay}"
-                                   FontSize="14"
-                                   FontWeight="SemiBold"
-                                   HorizontalAlignment="Right" />
-                        <TextBlock Text="{Binding CpuDisplay}"
-                                   FontSize="11.5"
-                                   Opacity="0.65"
-                                   HorizontalAlignment="Right" />
-                    </StackPanel>
-
-                    <!-- Botão de ação -->
-                    <Button Grid.Column="4"
-                            Content="{Binding ActionButtonLabel}"
-                            IsEnabled="{Binding CanToggleSuspend}"
-                            HorizontalAlignment="Stretch"
-                            VerticalAlignment="Center"
-                            Padding="12,6"
-                            Click="OnToggleProcessSuspendClick" />
-                </Grid>
+                </StackPanel>
             </Border>
         </DataTemplate>
     </Window.Resources>
